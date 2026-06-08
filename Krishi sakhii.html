@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krishi Sakhi - AI Farming Assistant for Kerala</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .sidebar {
+            transition: transform 0.3s ease-in-out;
+        }
+        #chatbot-container {
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .chat-message, .journal-entry, .alert-card {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .mic-active {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(22, 163, 74, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+        }
+        /* Custom Toggle Switch */
+        .toggle-checkbox:checked {
+            transform: translateX(100%);
+            background-color: #ffffff;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #16a34a;
+        }
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #16a34a;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- NEW ANIMATIONS & STYLES --- */
+        #login-page {
+            background: linear-gradient(135deg, #22a316, #157480);
+            transition: opacity 0.5s ease-out;
+        }
+
+        #swipe-container {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        #swipe-handle {
+            transition: left 0.1s linear;
+            box-shadow: 0 0 15px rgb(4, 27, 231);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+             0%, 100% { box-shadow: 0 0 15px rgba(216, 231, 7, 0.7); }
+             50% { box-shadow: 0 0 25px rgba(255, 255, 255, 1); }
+        }
+
+        .interactive-button {
+            background: linear-gradient(to right, #16a34a, #15803d);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s ease-out;
+        }
+
+        .interactive-button:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 7px 14px rgba(0,0,0,0.15);
+            filter: brightness(1.1);
+        }
+
+        .interactive-button:active {
+            transform: translateY(1px) scale(0.98);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        header {
+            animation: slideDown 0.5s ease-out forwards;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dashboard-card {
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        #chatbot-fab {
+            animation: bob 2s ease-in-out infinite, fadeIn 0.5s ease-out forwards;
+            opacity: 0;
+            animation-delay: 1s, 0.5s;
+        }
+
+        @keyframes bob {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .fade-in-section {
+            opacity: 0;
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+        .delay-5 { animation-delay: 0.5s; }
+        .delay-6 { animation-delay: 0.6s; }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Login Page -->
+    <div id="login-page" class="fixed inset-0 z-50 flex flex-col items-center justify-center text-white">
+        <div class="text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2 1M4 7l2-1M4 7v2.5M12 21.5v-2.5M12 18.5l-2 1m2-1l2 1m-2-1v-2.5m2 5.5l2 1.5m2-1.5l2-1.5m-2 1.5V14m-4 6.5v-2.5m-2-5.5l-2 1.5m-2-1.5l-2-1.5m2 1.5V14m0-4.5v-2.5m2-1l2-1m-2 1l-2 1"/></svg>
+            <h1 class="text-5xl font-bold mt-4">Krishi Sakhi</h1>
+            <p class="mt-2 text-lg text-green-200">Your Personal AI Farming Assistant</p>
+        </div>
+
+        <div id="swipe-container" class="relative w-80 h-16 rounded-full mt-24 overflow-hidden flex items-center justify-start p-2 bg-black bg-opacity-20">
+            <div id="swipe-handle" class="absolute top-2 left-2 w-12 h-12 bg-white rounded-full flex items-center justify-center cursor-pointer">
+                <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+            </div>
+            <span class="ml-16 text-white text-opacity-80">Swipe to Unlock</span>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app-container" class="flex h-screen overflow-hidden hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar bg-white w-64 absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 z-30 shadow-lg flex flex-col">
+            <div class="flex items-center justify-center p-4 border-b">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2 1M4 7l2-1M4 7v2.5M12 21.5v-2.5M12 18.5l-2 1m2-1l2 1m-2-1v-2.5m2 5.5l2 1.5m2-1.5l2-1.5m-2 1.5V14m-4 6.5v-2.5m-2-5.5l-2 1.5m-2-1.5l-2-1.5m2 1.5V14m0-4.5v-2.5m2-1l2-1m-2 1l-2 1"/></svg>
+                <h1 class="text-2xl font-bold text-gray-800 ml-2">Krishi Sakhi</h1>
+            </div>
+            <nav class="mt-4 flex-1">
+                <a href="#dashboard" class="nav-link flex items-center px-6 py-3 text-gray-700 bg-green-50 text-green-600 font-semibold">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span class="ml-4">Dashboard</span>
+                </a>
+                <a href="#market-place" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-green-50 hover:text-green-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    <span class="ml-4">Market Place</span>
+                </a>
+                <a href="#crop-health" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-green-50 hover:text-green-600">
+                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    <span class="ml-4">Crop Health</span>
+                </a>
+                <a href="#my-farm" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-green-50 hover:text-green-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="ml-4">My Farm</span>
+                </a>
+                <a href="#activity-journal" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-green-50 hover:text-green-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v11.494m-5.22-6.222h10.44M18 10.033H6M12 3.753v.01M12 20.253v.01"/></svg>
+                    <span class="ml-4">Activity Journal</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main content -->
+        <div class="flex-1 flex flex-col main-content">
+            <header class="flex items-center justify-between p-4 bg-white border-b sticky top-0 z-20">
+                <button id="menu-button" class="md:hidden text-gray-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <h2 id="header-title" class="text-xl font-semibold text-gray-700">Dashboard</h2>
+                <img id="user-avatar" class="h-10 w-10 rounded-full object-cover" src="https://placehold.co/100x100/a7f3d0/166534?text=F" alt="User avatar">
+            </header>
+
+            <main class="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto">
+                <!-- Dashboard Page -->
+                <div id="dashboard-content" class="page-content">
+                    <div class="space-y-6">
+                        <!-- Weather Forecast Section -->
+                        <div class="fade-in-section">
+                            <h3 id="weather-location-title" class="text-lg font-semibold text-gray-700 mb-4">Weather Forecast</h3>
+                            <div id="weather-forecast-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                <!-- Weather cards will be injected here -->
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 space-y-6">
+                                <div class="bg-white p-6 rounded-lg shadow-md dashboard-card fade-in-section delay-2">
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-2">✨ AI Weather-Based Crop Tips</h3>
+                                    <div id="weather-crop-tips" class="alert-card min-h-[100px]"></div>
+                                </div>
+                                <div class="bg-white p-6 rounded-lg shadow-md dashboard-card fade-in-section delay-3">
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-2">✨ Dynamic AI Advisory</h3>
+                                    <div id="ai-advisory" class="alert-card min-h-[80px]"></div>
+                                </div>
+                                <div class="bg-white p-6 rounded-lg shadow-md dashboard-card fade-in-section delay-4">
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Yield Prediction (Paddy)</h3>
+                                    <canvas id="yieldChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="lg:col-span-1 space-y-6">
+                               <div class="bg-white p-6 rounded-lg shadow-md dashboard-card fade-in-section delay-5">
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-4">
+                                        <div class="flex items-center">
+                                            <svg class="h-6 w-6 text-red-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                                            Alerts & Nudges
+                                        </div>
+                                    </h3>
+                                    <div id="alerts-container" class="space-y-3"></div>
+                                </div>
+                               <div class="bg-white p-6 rounded-lg shadow-md dashboard-card fade-in-section delay-6">
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Upcoming Tasks & Reminders</h3>
+                                    <div id="reminders-container" class="space-y-3"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Place Page -->
+                <div id="market-place-content" class="page-content hidden">
+                    <div class="bg-white p-8 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-2">Kerala Crop Market Prices</h3>
+                        <p class="text-gray-600 mb-6">Live indicative prices from major markets across Kerala.</p>
+
+                        <!-- Search Bar -->
+                        <div class="mb-6">
+                            <input type="text" id="market-search-input" placeholder="Search for a crop (e.g., Coconut, Paddy)..." class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500">
+                        </div>
+
+                        <div class="mb-8">
+                            <div class="bg-green-50 p-6 rounded-lg border-l-4 border-green-500">
+                                <h4 class="font-semibold text-lg text-gray-800 mb-3">✨ AI Market Trend Analysis</h4>
+                                <div id="market-analysis-result" class="text-gray-700 min-h-[50px]">
+                                    Click the button to analyze which of your crops has the best market price right now.
+                                </div>
+                                <button id="analyze-market-btn" class="interactive-button mt-4 bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700">
+                                    Analyze Trends for My Crops
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left table-auto">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="p-4 font-semibold">Crop</th>
+                                        <th class="p-4 font-semibold">Variety</th>
+                                        <th class="p-4 font-semibold">Price (₹/Quintal)</th>
+                                        <th class="p-4 font-semibold">Market</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="market-prices-body">
+                                    <!-- Market data will be injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Crop Health Page -->
+                <div id="crop-health-content" class="page-content hidden">
+                    <div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-2">✨ AI Crop Health Analyzer</h3>
+                        <p class="text-gray-600 mb-6">Upload a photo of a plant leaf to get an instant diagnosis from Gemini.</p>
+                        <div class="text-center p-8 border-2 border-dashed border-gray-300 rounded-lg">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true"><path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            <label for="file-upload" class="relative cursor-pointer mt-4 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">
+                                <span>Upload a file</span>
+                                <input id="file-upload" name="file-upload" type="file" class="sr-only" accept="image/*">
+                            </label>
+                            <p class="mt-2 text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                        </div>
+                        <div id="image-preview-container" class="mt-6 hidden">
+                            <h4 class="font-semibold text-gray-700">Image Preview:</h4>
+                            <img id="image-preview" class="mt-2 rounded-lg max-h-64 mx-auto" src="" alt="Image preview"/>
+                        </div>
+                        <div id="analysis-result-container" class="mt-6"></div>
+                    </div>
+                </div>
+
+                <!-- My Farm Page -->
+                <div id="my-farm-content" class="page-content hidden">
+                    <div class="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-md">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">My Farm Profile</h3>
+                        <form id="farm-profile-form" class="space-y-4">
+                            <div>
+                                <label for="farmer-name" class="block text-sm font-medium text-gray-700">Farmer Name</label>
+                                <input type="text" id="farmer-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                            <div>
+                                <label for="location" class="block text-sm font-medium text-gray-700">Location</label>
+                                <input type="text" id="location" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm bg-gray-100" readonly>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="land-size" class="block text-sm font-medium text-gray-700">Land Size (Acres)</label>
+                                    <input type="number" id="land-size" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                                </div>
+                                <div>
+                                    <label for="soil-type" class="block text-sm font-medium text-gray-700">Soil Type</label>
+                                    <select id="soil-type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                                        <option>Laterite</option>
+                                        <option>Alluvial</option>
+                                        <option>Clay</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="primary-crops" class="block text-sm font-medium text-gray-700">Primary Crops (comma-separated)</label>
+                                <input type="text" id="primary-crops" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            </div>
+                             <div>
+                                <label for="irrigation" class="block text-sm font-medium text-gray-700">Irrigation Method</label>
+                                <select id="irrigation" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                                    <option>Rain-fed</option>
+                                    <option>Canal Irrigation</option>
+                                    <option>Drip Irrigation</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="interactive-button w-full bg-green-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-700">Save Profile</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Activity Journal Page -->
+                <div id="activity-journal-content" class="page-content hidden">
+                     <div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
+                         <h3 class="text-2xl font-bold text-gray-800 mb-2">My Farm Journal</h3>
+                         <p class="text-gray-600 mb-6">Log activities by telling the chatbot, e.g., "I sowed paddy seeds today."</p>
+                         <div id="journal-container" class="space-y-4"></div>
+                     </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- AI Chatbot -->
+    <button id="chatbot-fab" class="fixed bottom-6 right-6 bg-green-600 text-white rounded-full p-4 shadow-lg hover:bg-green-700 transition transform hover:scale-110 z-40">
+        <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+    </button>
+    <div id="chatbot-container" class="fixed bottom-24 right-6 w-full max-w-sm h-[60vh] bg-white rounded-lg shadow-2xl flex flex-col transform translate-y-4 opacity-0 pointer-events-none z-40">
+        <div class="flex items-center justify-between p-3 bg-green-600 text-white rounded-t-lg">
+            <h3 class="font-bold text-lg">✨ Krishi Sakhi Assistant</h3>
+            <div class="flex items-center space-x-2">
+                <span class="text-sm font-medium">EN</span>
+                <div class="relative inline-block w-10 align-middle select-none">
+                    <div id="language-toggle-bg" class="toggle-label block w-10 h-6 rounded-full bg-gray-300 cursor-pointer"></div>
+                    <div id="language-toggle" class="toggle-checkbox absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform duration-300 ease-in-out cursor-pointer"></div>
+                </div>
+                <span class="text-sm font-medium">ML</span>
+                <button id="chatbot-close-btn" class="hover:bg-green-700 rounded-full p-1"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+        </div>
+        <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4"></div>
+        <div class="p-4 border-t">
+            <form id="chat-form" class="flex items-center space-x-2">
+                <input type="text" id="chat-input" class="flex-1 block w-full rounded-full border-gray-300 py-2 pl-4 pr-10 shadow-sm" autocomplete="off">
+                <button id="mic-btn" type="button" class="text-gray-500 hover:text-green-600 p-2 rounded-full"><svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zM17.3 11c-.39 0-.68.31-.68.68v0c0 2.53-1.95 4.6-4.62 4.6-2.67 0-4.62-2.07-4.62-4.6v0c0-.37-.29-.68-.68-.68s-.68.31-.68.68c0 3.03 2.22 5.54 5.3 5.92v2.39h-2c-.38 0-.68.31-.68.68s.3.68.68.68h4.68c.38 0 .68-.31.68-.68s-.3-.68-.68-.68h-2v-2.39c3.08-.38 5.3-2.89 5.3-5.92v0c0-.37-.29-.68-.68-.68z"/></svg></button>
+                <button type="submit" class="bg-green-600 text-white rounded-full p-3 hover:bg-green-700 transition"><svg class="h-6 w-6 transform rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg></button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- Gemini API Configuration ---
+        const API_KEY = ""; // Leave blank, will be handled by the environment
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+
+        // --- App State ---
+        const appData = {
+            profile: {
+                name: 'Rajan',
+                location: 'Kochi, Kerala',
+                landSize: 5,
+                soilType: 'Alluvial',
+                primaryCrops: ['Paddy', 'Coconut', 'Banana'],
+                irrigation: 'Canal Irrigation',
+            },
+            journalEntries: [
+                { date: new Date(Date.now() - 2 * 86400000), text: "Applied NPK fertilizer to banana plants." },
+                { date: new Date(Date.now() - 5 * 86400000), text: "Completed sowing of Uma paddy variety." },
+            ],
+            reminders: [],
+            currentLanguage: 'en-US', // en-US or ml-IN
+            chatHistory: []
+        };
+
+        // --- Mock Data ---
+        const mockMarketData = [
+            { crop: '🥥 Coconut', variety: 'West Coast Tall', price: 3200, market: 'Kochi' },
+            { crop: '🍌 Banana', variety: 'Nendran', price: 3500, market: 'Thrissur' },
+            { crop: '🌶️ Black Pepper', variety: 'Malabar Garbled', price: 51000, market: 'Idukki' },
+            { crop: '🌴 Rubber', variety: 'RSS-4', price: 17500, market: 'Kottayam' },
+            { crop: '🌾 Paddy', variety: 'Uma', price: 2800, market: 'Palakkad' },
+            { crop: '🍠 Ginger', variety: 'Cochin', price: 12000, market: 'Wayanad' },
+            { crop: '🥥 Coconut', variety: 'Copra', price: 8600, market: 'Kozhikode' },
+            { crop: '🍌 Banana', variety: 'Robusta', price: 2200, market: 'Alappuzha' },
+        ];
+        
+        const mockSchemeData = [
+            { name: 'PM Kisan Samman Nidhi', deadline: new Date('2025-09-30'), details: 'eKYC update required.' },
+            { name: 'State Crop Insurance (Kharif)', deadline: new Date('2025-10-15'), details: 'Last date for new applications.' }
+        ];
+
+        const mockPriceTrendData = [
+            { crop: 'Black Pepper', trend: 'up', details: 'Prices have increased by 5% in the last week due to high export demand.' },
+            { crop: 'Banana', trend: 'down', details: 'Market prices are expected to fall due to oversupply from neighboring states.' }
+        ];
+
+        // --- Elements ---
+        const sidebar = document.getElementById('sidebar');
+        const menuButton = document.getElementById('menu-button');
+        const headerTitle = document.getElementById('header-title');
+        const userAvatar = document.getElementById('user-avatar');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const pageContents = document.querySelectorAll('.page-content');
+        const yieldCtx = document.getElementById('yieldChart').getContext('2d');
+        const farmProfileForm = document.getElementById('farm-profile-form');
+        const remindersContainer = document.getElementById('reminders-container');
+        const alertsContainer = document.getElementById('alerts-container');
+        const journalContainer = document.getElementById('journal-container');
+        const aiAdvisoryContainer = document.getElementById('ai-advisory');
+        const weatherLocationTitle = document.getElementById('weather-location-title');
+        const weatherForecastContainer = document.getElementById('weather-forecast-container');
+        const weatherCropTipsContainer = document.getElementById('weather-crop-tips');
+        const fileUpload = document.getElementById('file-upload');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const analysisResultContainer = document.getElementById('analysis-result-container');
+        const marketPricesBody = document.getElementById('market-prices-body');
+        const analyzeMarketBtn = document.getElementById('analyze-market-btn');
+        const marketAnalysisResult = document.getElementById('market-analysis-result');
+        const marketSearchInput = document.getElementById('market-search-input');
+
+        // Chatbot Elements
+        const chatbotFab = document.getElementById('chatbot-fab');
+        const chatbotContainer = document.getElementById('chatbot-container');
+        const chatbotCloseBtn = document.getElementById('chatbot-close-btn');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const micBtn = document.getElementById('mic-btn');
+        const languageToggle = document.getElementById('language-toggle');
+        const languageToggleBg = document.getElementById('language-toggle-bg');
+        const loginPage = document.getElementById('login-page');
+        const swipeHandle = document.getElementById('swipe-handle');
+        const swipeContainer = document.getElementById('swipe-container');
+        const appContainer = document.getElementById('app-container');
+
+        // --- Gemini API Caller ---
+        async function callGemini(prompt, imageBase64 = null) {
+            const parts = [{ text: prompt }];
+            if (imageBase64) {
+                parts.push({
+                    inlineData: {
+                        mimeType: "image/jpeg",
+                        data: imageBase64
+                    }
+                });
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts }] })
+                });
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.statusText}`);
+                }
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                return "Sorry, I'm having trouble connecting to the AI. Please try again later.";
+            }
+        }
+        
+        async function callChatbotGemini(userPrompt, systemPrompt) {
+            const payload = {
+                contents: [ ...appData.chatHistory, { role: "user", parts: [{ text: userPrompt }] } ],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`API error: ${response.statusText}`);
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("Gemini Chat API call failed:", error);
+                return "Sorry, I'm having trouble connecting. Please check the console for details.";
+            }
+        }
+
+
+        // --- Render Functions ---
+        function renderProfile() {
+            document.getElementById('farmer-name').value = appData.profile.name;
+            userAvatar.src = `https://placehold.co/100x100/a7f3d0/166534?text=${appData.profile.name.charAt(0)}`;
+            document.getElementById('location').value = appData.profile.location;
+            document.getElementById('land-size').value = appData.profile.landSize;
+            document.getElementById('soil-type').value = appData.profile.soilType;
+            document.getElementById('primary-crops').value = appData.profile.primaryCrops.join(', ');
+            document.getElementById('irrigation').value = appData.profile.irrigation;
+            weatherLocationTitle.textContent = `Weather Forecast - ${appData.profile.location}`;
+        }
+
+        function renderJournal() {
+            journalContainer.innerHTML = appData.journalEntries.length === 0 
+                ? `<p class="text-center text-gray-500">No activities logged yet.</p>` 
+                : appData.journalEntries.sort((a,b) => b.date - a.date).map(entry => `
+                    <div class="journal-entry p-4 border-b">
+                        <p class="font-medium text-gray-800">${entry.text}</p>
+                        <p class="text-sm text-gray-500">${entry.date.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    </div>
+                `).join('');
+        }
+
+        function renderReminders() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            remindersContainer.innerHTML = appData.reminders.length === 0 
+                ? `<p class="text-center text-gray-500">No reminders set.</p>` 
+                : appData.reminders.sort((a, b) => a.date - b.date).map(rem => {
+                    const reminderDate = new Date(rem.date);
+                    reminderDate.setHours(0, 0, 0, 0);
+                    const isDue = reminderDate <= today;
+                    const dueClass = isDue 
+                        ? 'bg-yellow-50 border-l-4 border-yellow-400' 
+                        : 'bg-blue-50 border-l-4 border-blue-400';
+                    const dueText = isDue ? `<strong class="text-yellow-800">(Due Today/Overdue)</strong>` : `(Due: ${rem.date.toLocaleDateString('en-IN')})`;
+
+                    return `
+                    <div class="p-3 rounded-lg flex justify-between items-center ${dueClass}">
+                        <div>
+                            <p class="font-semibold text-gray-800">${rem.text}</p>
+                            <p class="text-sm font-medium text-gray-600">${dueText}</p>
+                        </div>
+                    </div>`;
+                }).join('');
+        }
+        
+        function renderAlerts() {
+            let alertsHTML = [];
+            const today = new Date();
+            
+            mockSchemeData.forEach(scheme => {
+                const deadline = scheme.deadline;
+                const daysUntil = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
+                if (daysUntil > 0 && daysUntil <= 30) {
+                    alertsHTML.push(`
+                        <div class="p-3 rounded-lg flex items-start space-x-3 bg-orange-50 border-l-4 border-orange-400">
+                            <svg class="h-6 w-6 text-orange-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <div>
+                                <p class="font-semibold text-orange-800">${scheme.name} deadline</p>
+                                <p class="text-sm text-gray-600">${scheme.details} Deadline in ${daysUntil} days.</p>
+                            </div>
+                        </div>
+                    `);
+                }
+            });
+
+            mockPriceTrendData.forEach(trend => {
+                const isUp = trend.trend === 'up';
+                const color = isUp ? 'green' : 'red';
+                alertsHTML.push(`
+                     <div class="p-3 rounded-lg flex items-start space-x-3 bg-${color}-50 border-l-4 border-${color}-400">
+                        <svg class="h-6 w-6 text-${color}-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                           ${isUp ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>' : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17l5-5m0 0l-5-5m5 5H6"/>'}
+                        </svg>
+                        <div>
+                            <p class="font-semibold text-${color}-800">Price Trend: ${trend.crop}</p>
+                            <p class="text-sm text-gray-600">${trend.details}</p>
+                        </div>
+                    </div>
+                `);
+            });
+
+            if (alertsHTML.length === 0) {
+                alertsContainer.innerHTML = `<p class="text-center text-gray-500">No important alerts right now.</p>`;
+            } else {
+                alertsContainer.innerHTML = alertsHTML.join('');
+            }
+        }
+
+        async function renderAdvisory() {
+            aiAdvisoryContainer.innerHTML = `<div class="flex items-center justify-center h-full"><div class="loader"></div></div>`;
+            const { name, primaryCrops, landSize, soilType, location } = appData.profile;
+            const prompt = `You are an expert agronomist in Kerala, India. A farmer named ${name} is growing ${primaryCrops.join(', ')} on ${landSize} acres of ${soilType} soil near ${location}. The current weather is light rain and 29°C. Generate a single, concise, and highly actionable advisory (under 40 words) for this farmer. Focus on a single, timely tip. Do not mention the weather.`;
+            const advisoryText = await callGemini(prompt);
+
+            aiAdvisoryContainer.innerHTML = `
+                <div class="flex items-start space-x-4">
+                    <div class="text-2xl">💡</div>
+                    <div>
+                        <p class="text-gray-700">${advisoryText}</p>
+                    </div>
+                </div>`;
+        }
+        
+        function renderMarketPrices(data = mockMarketData) {
+            if(data.length === 0) {
+                marketPricesBody.innerHTML = `<tr><td colspan="4" class="text-center p-4 text-gray-500">No matching crops found.</td></tr>`;
+                return;
+            }
+            marketPricesBody.innerHTML = data.map(item => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-4 font-medium text-gray-800">${item.crop}</td>
+                    <td class="p-4 text-gray-600">${item.variety}</td>
+                    <td class="p-4 font-semibold text-gray-800">₹ ${item.price.toLocaleString('en-IN')}</td>
+                    <td class="p-4 text-gray-600">${item.market}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function renderMarketAnalysis() {
+            marketAnalysisResult.innerHTML = `<div class="flex items-center"><div class="loader !w-6 !h-6"></div><p class="ml-4 text-gray-600">Analyzing market data for your crops...</p></div>`;
+            const farmerCrops = appData.profile.primaryCrops.map(c => c.toLowerCase());
+            const relevantPrices = mockMarketData.filter(item => 
+                farmerCrops.some(fc => item.crop.toLowerCase().includes(fc))
+            );
+            const priceString = relevantPrices.map(p => `- ${p.crop} (${p.variety}) is priced at Rs ${p.price}/quintal in ${p.market}.`).join('\n');
+
+            const prompt = `You are a market analyst for a farmer in Kerala whose primary crops are ${appData.profile.primaryCrops.join(', ')}.
+            Current market prices are:\n${priceString}\n
+            Based on this data, provide a one-sentence insight identifying which of the farmer's crops seems to have the strongest price right now. Then, provide one short, actionable tip related to this. Be concise and direct.`;
+            
+            const analysisText = await callGemini(prompt);
+            marketAnalysisResult.innerHTML = `<p>${analysisText}</p>`;
+        }
+        
+        const weatherIcons = {
+            'Light Rain': `<svg class="w-12 h-12 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z M12 19v2m-6-8H4m16 0h-2m-1-10v2M7.05 7.05L5.636 5.636m12.728 12.728L16.95 16.95"/></svg>`,
+            'Cloudy': `<svg class="w-12 h-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>`,
+            'Sunny': `<svg class="w-12 h-12 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m-8-9H3m18 0h-1M4.22 4.22l.71.71m14.14 14.14l.71.71M4.22 19.78l.71-.71m14.14-14.14l.71-.71M12 12a5 5 0 110-10 5 5 0 010 10z"/></svg>`,
+            'Heavy Rain': `<svg class="w-12 h-12 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15zm0-2v2m0-2h18m-9 4v2m-6-8H4m16 0h-2m-1-10v2M7.05 7.05L5.636 5.636m12.728 12.728L16.95 16.95"/></svg>`,
+            'Partly Cloudy': `<svg class="w-12 h-12 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m-8-9H3m18 0h-1M4.22 4.22l.71.71m14.14 14.14l.71.71M4.22 19.78l.71-.71m14.14-14.14l.71-.71M12 12a5 5 0 110-10 5 5 0 010 10z M12 12a9 9 0 00-9 9h18a9 9 0 00-9-9z"/></svg>`
+        };
+        function getMockWeather() {
+            return [
+                { day: 'Today', temp: 29, condition: 'Light Rain' },
+                { day: 'Tomorrow', temp: 30, condition: 'Cloudy' },
+                { day: 'Sun', temp: 31, condition: 'Sunny' },
+                { day: 'Mon', temp: 28, condition: 'Heavy Rain' },
+                { day: 'Tue', temp: 30, condition: 'Partly Cloudy' },
+            ];
+        }
+
+        function renderWeatherForecast(weatherData) {
+            weatherForecastContainer.innerHTML = weatherData.map((day, index) => `
+                <div class="bg-white p-4 rounded-lg shadow-md text-center dashboard-card delay-1">
+                    <p class="font-semibold">${day.day}</p>
+                    <div class="mx-auto my-2">${weatherIcons[day.condition] || weatherIcons['Cloudy']}</div>
+                    <p class="text-xl font-bold">${day.temp}°C</p>
+                    <p class="text-sm text-gray-500">${day.condition}</p>
+                </div>
+            `).join('');
+        }
+        
+        async function renderWeatherCropTips(weatherData) {
+            weatherCropTipsContainer.innerHTML = `<div class="flex items-center justify-center h-full"><div class="loader"></div></div>`;
+            const { name, primaryCrops, location } = appData.profile;
+            
+            const forecastString = weatherData.map(d => `- ${d.day}: ${d.temp}°C, ${d.condition}`).join('\n');
+            const prompt = `As an expert agronomist, provide two short, actionable, crop-specific tips for a farmer in ${location} growing ${primaryCrops.join(', ')}. The 5-day weather forecast is:\n${forecastString}\nBase your advice on this forecast. Format as a simple bulleted list (*).`;
+
+            const tips = await callGemini(prompt);
+            weatherCropTipsContainer.innerHTML = `
+                <div class="flex items-start space-x-4">
+                    <div class="text-2xl">🌦️</div>
+                    <div class="text-gray-700 whitespace-pre-wrap">${tips}</div>
+                </div>
+            `;
+        }
+
+
+        // --- Navigation ---
+        function switchPage(pageId) {
+            pageContents.forEach(p => p.classList.add('hidden'));
+            document.getElementById(`${pageId}-content`).classList.remove('hidden');
+            headerTitle.textContent = pageId.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+            navLinks.forEach(l => {
+                l.classList.toggle('bg-green-50', l.href.includes(pageId));
+                l.classList.toggle('text-green-600', l.href.includes(pageId));
+                l.classList.toggle('font-semibold', l.href.includes(pageId));
+            });
+        }
+        
+        function bindAppEventListeners() {
+            navLinks.forEach(link => link.addEventListener('click', e => {
+                e.preventDefault();
+                switchPage(link.hash.substring(1));
+                if (window.innerWidth < 768) sidebar.classList.add('-translate-x-full');
+            }));
+            
+            if (menuButton) menuButton.addEventListener('click', () => sidebar.classList.toggle('-translate-x-full'));
+
+            farmProfileForm.addEventListener('submit', e => {
+                e.preventDefault();
+                appData.profile.name = document.getElementById('farmer-name').value;
+                appData.profile.location = document.getElementById('location').value;
+                appData.profile.landSize = document.getElementById('land-size').value;
+                appData.profile.soilType = document.getElementById('soil-type').value;
+                appData.profile.primaryCrops = document.getElementById('primary-crops').value.split(',').map(s => s.trim());
+                appData.profile.irrigation = document.getElementById('irrigation').value;
+                alert('Profile saved! Reloading data...');
+                initializeApp();
+            });
+
+            fileUpload.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const base64Image = e.target.result.split(',')[1];
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                    analysisResultContainer.innerHTML = `<div class="flex items-center justify-center mt-4"><div class="loader"></div><p class="ml-4 text-gray-600">Analyzing with Gemini...</p></div>`;
+                    const crop = appData.profile.primaryCrops[0] || 'plant';
+                    const prompt = `This is an image of a ${crop} leaf from a farm in ${appData.profile.location}. Analyze the image for signs of disease or nutrient deficiency. Provide a simple one-sentence diagnosis. Then, recommend one organic and one chemical treatment option suitable for a small-scale farmer. Format the output as plain text with clear headings for Diagnosis, Organic Treatment, and Chemical Treatment.`;
+                    const result = await callGemini(prompt, base64Image);
+                    analysisResultContainer.innerHTML = `
+                        <h4 class="font-semibold text-gray-700 mt-6">Analysis Result:</h4>
+                        <div class="mt-2 p-4 bg-gray-50 rounded-lg whitespace-pre-wrap">${result}</div>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            micBtn.addEventListener('click', () => {
+                if (!recognition) return;
+                recognition.lang = appData.currentLanguage;
+                recognition.start();
+                micBtn.classList.add('mic-active', 'text-red-500');
+            });
+            
+            languageToggle.addEventListener('click', () => {
+                const isMalayalam = languageToggle.classList.toggle('translate-x-full');
+                languageToggleBg.classList.toggle('bg-green-600', isMalayalam);
+                appData.currentLanguage = isMalayalam ? 'ml-IN' : 'en-US';
+                resetChat();
+            });
+
+            languageToggleBg.addEventListener('click', () => languageToggle.click());
+            chatbotFab.addEventListener('click', () => chatbotContainer.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4'));
+            chatbotCloseBtn.addEventListener('click', () => chatbotContainer.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4'));
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const userInput = chatInput.value.trim();
+                if (!userInput) return;
+                addMessage(userInput, 'user');
+                appData.chatHistory.push({ role: 'user', parts: [{ text: userInput }] });
+                chatInput.value = '';
+                addMessage('...', 'bot', true);
+                const botResponse = await getBotResponse(userInput);
+                try {
+                    const jsonResponse = JSON.parse(botResponse);
+                    if (jsonResponse.intent === 'log') {
+                        appData.journalEntries.push({ date: new Date(), text: jsonResponse.data });
+                        renderJournal();
+                        handleActionResponse("OK, I've logged that for you: " + jsonResponse.data);
+                    } else if (jsonResponse.intent === 'reminder') {
+                        const reminderDate = new Date();
+                        reminderDate.setHours(0, 0, 0, 0);
+                        reminderDate.setDate(reminderDate.getDate() + jsonResponse.data.days);
+                        appData.reminders.push({ date: reminderDate, text: jsonResponse.data.task });
+                        renderReminders();
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        if (reminderDate.getTime() === today.getTime()) {
+                            showNotification('Reminder Set for Today', `Task: ${jsonResponse.data.task}`);
+                        }
+                        handleActionResponse("OK, reminder set for: " + jsonResponse.data.task);
+                    }
+                } catch (error) {
+                    handleActionResponse(botResponse);
+                }
+            });
+            analyzeMarketBtn.addEventListener('click', renderMarketAnalysis);
+            marketSearchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const filteredData = mockMarketData.filter(item =>
+                    item.crop.toLowerCase().includes(searchTerm) ||
+                    item.variety.toLowerCase().includes(searchTerm)
+                );
+                renderMarketPrices(filteredData);
+            });
+        }
+
+        // --- Chart.js ---
+        new Chart(yieldCtx, {
+            type: 'line', data: { labels: ['June', 'July', 'August', 'September', 'October', 'November'], datasets: [{ label: 'Predicted Yield (tons/acre)', data: [1.8, 2.0, 2.2, 2.1, 2.3, 2.4], borderColor: 'rgb(22, 163, 74)', backgroundColor: 'rgba(22, 163, 74, 0.1)', fill: true, tension: 0.4 }] },
+            options: { responsive: true, scales: { y: { beginAtZero: false } } }
+        });
+
+        // --- Chatbot, Voice, and TTS ---
+        const synth = window.speechSynthesis;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.onresult = (event) => {
+                chatInput.value = event.results[0][0].transcript;
+                micBtn.classList.remove('mic-active', 'text-red-500');
+                chatForm.dispatchEvent(new Event('submit'));
+            };
+            recognition.onerror = () => micBtn.classList.remove('mic-active', 'text-red-500');
+            recognition.onend = () => micBtn.classList.remove('mic-active', 'text-red-500');
+        }
+        
+        function handleActionResponse(text) {
+             const loadingMessage = chatMessages.querySelector('.bot-message.loading');
+             if(loadingMessage) {
+                loadingMessage.querySelector('p').textContent = text;
+                loadingMessage.classList.remove('loading');
+             }
+             appData.chatHistory.push({ role: 'model', parts: [{ text }] });
+             speak(text);
+        }
+
+        function addMessage(text, sender, isLoading = false) {
+            const messageDiv = document.createElement('div');
+            const loadingClass = isLoading ? 'loading' : '';
+            messageDiv.className = `chat-message ${sender}-message flex ${sender === 'user' ? 'justify-end' : ''} ${loadingClass}`;
+            messageDiv.innerHTML = `<div class="p-3 rounded-lg max-w-xs ${sender === 'user' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-800'}"><p>${text}</p></div>`;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function speak(text) {
+            if (synth.speaking) synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = appData.currentLanguage;
+            synth.speak(utterance);
+        }
+
+        async function getBotResponse(input) {
+            const { name, primaryCrops, landSize, location } = appData.profile;
+            const langName = appData.currentLanguage === 'ml-IN' ? 'Malayalam' : 'English';
+            const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const systemPrompt = `You are 'Krishi Sakhi', a friendly AI assistant for farmers in Kerala, India, speaking fluently in ${langName}.
+            The user is farmer ${name}, who grows ${primaryCrops.join(', ')} on ${landSize} acres in ${location}. Today is ${date}.
+            Your primary goal is to be helpful. For general questions (like weather, advice), provide a direct, concise answer.
+            CRITICAL: If the user wants to log an activity OR set a reminder, you MUST ONLY respond with a JSON object. Do not add any other text.
+            - For logging: {"intent": "log", "data": "Activity description"}
+            - For reminders: {"intent": "reminder", "data": {"task": "Task description", "days": number_of_days_from_today}}
+            Example: User says "remind me to buy fertilizer in 3 days". You respond ONLY with: {"intent": "reminder", "data": {"task": "buy fertilizer", "days": 3}}
+            Example: User says "I finished planting the seeds". You respond ONLY with: {"intent": "log", "data": "finished planting the seeds"}`;
+
+            const response = await callChatbotGemini(input, systemPrompt);
+            return response;
+        }
+        
+        async function resetChat() {
+            chatMessages.innerHTML = '';
+            appData.chatHistory = [];
+            const lang = appData.currentLanguage === 'ml-IN' ? 'ml' : 'en';
+            const greeting = {
+                en: `Hello ${appData.profile.name}! I am Krishi Sakhi. How can I help with your farm today?`,
+                ml: `നമസ്കാരം ${appData.profile.name}! ഞാൻ കൃഷി സഖി. ഇന്ന് ഞാനെങ്ങനെ സഹായിക്കണം?`
+            };
+            addMessage(greeting[lang], 'bot');
+            appData.chatHistory.push({ role: 'model', parts: [{ text: greeting[lang] }] });
+        }
+
+        // --- Notifications ---
+        function showNotification(title, body) {
+            if (!('Notification' in window)) return;
+            const fireNotification = () => new Notification(title, { body, icon: 'https://placehold.co/48x48/16a34a/ffffff?text=🔔' });
+            if (Notification.permission === 'granted') fireNotification();
+            else if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then(p => { if (p === 'granted') fireNotification(); });
+            }
+        }
+
+        function checkDueRemindersOnLoad() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const dueReminders = appData.reminders.filter(rem => new Date(rem.date).setHours(0, 0, 0, 0) === today.getTime());
+            if (dueReminders.length > 0) {
+                 const summary = dueReminders.length === 1 ? `Today's task: ${dueReminders[0].text}` : `You have ${dueReminders.length} tasks due today.`;
+                showNotification('Krishi Sakhi Reminders', summary);
+            }
+        }
+        
+        function checkSystemAlertsOnLoad() {
+            const today = new Date();
+            mockSchemeData.forEach(scheme => {
+                const deadline = scheme.deadline;
+                const daysUntil = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
+                if (daysUntil > 0 && daysUntil <= 7) {
+                    showNotification('Scheme Deadline Approaching!', `${scheme.name} deadline is in ${daysUntil} days. ${scheme.details}`);
+                }
+            });
+            mockPriceTrendData.forEach(trend => {
+                if(appData.profile.primaryCrops.some(c => trend.crop.toLowerCase().includes(c.toLowerCase()))){
+                     showNotification(`Price Trend Alert: ${trend.crop}`, trend.details);
+                }
+            });
+        }
+
+
+        // --- Initial Load ---
+        function initializeApp() {
+            renderProfile();
+            renderJournal();
+            renderReminders();
+            renderAlerts();
+            renderMarketPrices();
+            
+            const weatherData = getMockWeather();
+            renderWeatherForecast(weatherData);
+            renderWeatherCropTips(weatherData);
+
+            renderAdvisory();
+            resetChat();
+            bindAppEventListeners();
+            
+            setTimeout(() => {
+                checkDueRemindersOnLoad();
+                checkSystemAlertsOnLoad();
+            }, 2000);
+        }
+
+        // Swipe to Login Logic
+        let isDragging = false;
+        let startX = 0;
+        let handleLeft = 0;
+
+        const startDrag = (e) => {
+            isDragging = true;
+            startX = e.pageX || e.touches[0].pageX;
+            swipeHandle.style.transition = 'none';
+        };
+
+        const onDrag = (e) => {
+            if (!isDragging) return;
+            const currentX = e.pageX || e.touches[0].pageX;
+            const diffX = currentX - startX;
+            const maxLeft = swipeContainer.offsetWidth - swipeHandle.offsetWidth - 8;
+            let newLeft = handleLeft + diffX;
+            
+            newLeft = Math.max(0, Math.min(newLeft, maxLeft));
+            swipeHandle.style.left = `${newLeft}px`;
+        };
+
+        const endDrag = (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            swipeHandle.style.transition = 'left 0.3s ease-out';
+            const maxLeft = swipeContainer.offsetWidth - swipeHandle.offsetWidth - 8;
+            
+            if (parseInt(swipeHandle.style.left) > maxLeft * 0.8) {
+                swipeHandle.style.left = `${maxLeft}px`;
+                setTimeout(unlockApp, 250);
+            } else {
+                swipeHandle.style.left = '8px';
+            }
+        };
+        
+        function unlockApp() {
+            loginPage.classList.add('fade-out');
+            appContainer.classList.remove('hidden');
+            setTimeout(() => {
+                loginPage.style.display = 'none';
+                initializeApp();
+            }, 500);
+        }
+
+        swipeHandle.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', onDrag);
+        document.addEventListener('mouseup', endDrag);
+
+        swipeHandle.addEventListener('touchstart', startDrag);
+        document.addEventListener('touchmove', onDrag);
+        document.addEventListener('touchend', endDrag);
+    });
+    </script>
+</body>
+</html>
+
